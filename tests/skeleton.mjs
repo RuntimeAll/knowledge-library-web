@@ -224,7 +224,7 @@ try {
       "数学 · 人教版七上 · 有理数 · 有理数运算、正负数的意义",
     );
     await page.locator(".template-entry:visible").click();
-    await visiblePage(page, "排版经验");
+    await visiblePage(page, "资料模板");
     await page.locator(".template-card:visible").nth(1).click();
     await visiblePage(page, "图文学习卡");
     await expect(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onShow } from "@dcloudio/uni-app";
 import { ensureSession } from "./adapters/platform/auth";
-onShow(ensureSession);
+onShow(() => ensureSession());
 </script>
 <style lang="scss">
 @import "uview-plus/index.scss";

@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 /// <reference types="@dcloudio/types" />
+interface ImportMetaEnv {
+  readonly VITE_TASK_CENTER_AVAILABLE_TYPES?: string;
+}
 declare module "*.vue" {
   import type { DefineComponent } from "vue";
   const component: DefineComponent;

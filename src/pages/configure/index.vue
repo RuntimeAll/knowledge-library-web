@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { onShow } from "@dcloudio/uni-app";
+import { onHide, onLoad, onShow, onUnload } from "@dcloudio/uni-app";
+import TaskConfiguration from "../../components/business/client/TaskConfiguration.vue";
+import { taskCenterEnabled } from "../../core/task-center";
 import KbPage from "../../components/ui/KbPage.vue";
 import KbButton from "../../components/ui/KbButton.vue";
 import KbBottomAction from "../../components/ui/KbBottomAction.vue";
@@ -21,6 +23,18 @@ const client = useClientTasksStore(),
   busy = ref(false),
   error = ref(""),
   templateError = ref("");
+const useTaskCenter = taskCenterEnabled(),
+  active = ref(false),
+  draftId = ref("");
+onLoad((query) => {
+  draftId.value = String(query?.draft || "");
+});
+onHide(() => {
+  active.value = false;
+});
+onUnload(() => {
+  active.value = false;
+});
 const locked = computed(() => busy.value || !!client.pending);
 const templateOptions = computed(() => [
   { label: "由制作端按要求选择", value: "" },
@@ -39,6 +53,7 @@ const templateIndex = computed(() =>
 );
 const hasOutput = computed(() => client.draft.mode !== "INTAKE");
 async function loadTemplates() {
+  if (useTaskCenter) return;
   try {
     templateError.value = "";
     await client.loadTemplates();
@@ -46,7 +61,10 @@ async function loadTemplates() {
     templateError.value = e instanceof Error ? e.message : "模板选项暂不可用";
   }
 }
-onShow(loadTemplates);
+onShow(() => {
+  active.value = true;
+  if (!useTaskCenter) void loadTemplates();
+});
 watch(() => client.draft.mode, loadTemplates);
 watch(
   () => client.draft,
@@ -113,7 +131,13 @@ async function submit() {
 }
 </script>
 <template>
+  <TaskConfiguration
+    v-if="useTaskCenter"
+    :active="active"
+    :draft-id="draftId"
+  />
   <KbPage
+    v-else
     :title="clientModeLabels[client.draft.mode]"
     subtitle="整理要求，发布这次制作任务"
     backable
@@ -163,7 +187,7 @@ async function submit() {
         client.draft.subject === "MATH" ? "数学" : "科学"
       }}</text>
       <view v-if="hasOutput"
-        ><text class="client-label">排版模板</text
+        ><text class="client-label">资料模板</text
         ><picker
           :range="templateOptions"
           range-key="label"
@@ -180,7 +204,7 @@ async function submit() {
           templateError
         }}</text
         ><text v-else class="client-hint"
-          >只显示当前任务类型适用的已发布模板；不指定时由制作端按要求处理。</text
+          >只显示当前资料处理类型适用的已发布模板；不指定时由制作端按要求处理。</text
         ><view class="client-row answer-row"
           ><view
             ><text class="client-label answer-label">附带教师版</text

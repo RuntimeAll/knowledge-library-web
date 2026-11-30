@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { onShow } from "@dcloudio/uni-app";
+import { onHide, onShow, onUnload } from "@dcloudio/uni-app";
+import TaskWorkbench from "../../components/business/client/TaskWorkbench.vue";
 import KbPage from "../../components/ui/KbPage.vue";
 import KbSection from "../../components/ui/KbSection.vue";
 import { useClientTasksStore } from "../../stores/client-tasks";
@@ -10,8 +11,11 @@ import {
   type ClientMode,
 } from "../../core/client-task";
 import { go } from "../../adapters/platform/navigation";
+import { taskCenterEnabled } from "../../core/task-center";
 const client = useClientTasksStore(),
   error = ref("");
+const useTaskCenter = taskCenterEnabled(),
+  active = ref(false);
 const modes = [
   {
     mode: "PRACTICE" as ClientMode,
@@ -35,6 +39,10 @@ const modes = [
   },
 ];
 onShow(async () => {
+  if (taskCenterEnabled()) {
+    active.value = true;
+    return;
+  }
   if (!client.authenticated) return;
   try {
     error.value = "";
@@ -43,13 +51,20 @@ onShow(async () => {
     error.value = e instanceof Error ? e.message : "记录暂时无法读取";
   }
 });
+onHide(() => {
+  active.value = false;
+});
+onUnload(() => {
+  active.value = false;
+});
 function start(mode: ClientMode) {
   if (!client.pending) client.setMode(mode);
   go("/pages/configure/index");
 }
 </script>
 <template>
-  <KbPage title="任务工作台" eyebrow="我的教学资料空间"
+  <TaskWorkbench v-if="useTaskCenter" :active="active" />
+  <KbPage v-else title="任务工作台" eyebrow="我的教学资料空间"
     ><template #action
       ><button class="avatar" @click="go('/pages/mine/index')">
         我

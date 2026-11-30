@@ -57,7 +57,7 @@ const context = computed(() =>
       ><text>难度</text><text>{{ spec.difficulty }}</text></view
     >
     <view v-if="spec.mode !== 'intake'" class="summary-row"
-      ><text>排版经验</text
+      ><text>资料模板</text
       ><text>{{ spec.template }} · {{ spec.templateVersion }}</text></view
     >
     <view v-if="spec.mode !== 'intake'" class="summary-row"

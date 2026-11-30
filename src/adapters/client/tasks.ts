@@ -14,6 +14,11 @@ import {
   type Envelope,
 } from "./http";
 import { readClientSession } from "./session";
+import {
+  downloadRemoteFile,
+  openRemoteFile,
+  type RemoteFile,
+} from "../platform/remote-files";
 export const clientTasksApi = {
   findOwnAsset: (uploadKey: string) =>
     requestData<{ assetId: string; sha256: string; status: string } | null>(
@@ -35,6 +40,10 @@ export const clientTasksApi = {
   templates: (taskType: string, exerciseTypeCode: string) =>
     requestData<ClientTemplateOption[]>(
       `/knowledge/experience-versions/options?taskType=${encodeURIComponent(taskType)}&exerciseTypeCode=${encodeURIComponent(exerciseTypeCode)}`,
+    ).then((values) =>
+      values.filter((item) =>
+        item.schemaVersion == null || item.schemaVersion === "kb-layout-template/v1",
+      ),
     ),
 };
 export async function uploadClientAttachment(
@@ -89,52 +98,20 @@ export async function downloadClientFile(
   taskId: string,
   fileId: string,
   fileName: string,
+  contentType = "application/pdf",
 ): Promise<void> {
-  const token = readClientSession()?.token;
-  if (!token) throw new ClientApiError("请先登录", "401");
-  const url = `${clientApiBase()}/knowledge/client/tasks/${encodeURIComponent(taskId)}/files/${encodeURIComponent(fileId)}`;
-  // #ifdef H5
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}` },
+  return downloadRemoteFile(clientFilePath(taskId, fileId), {
+    fileName,
+    contentType,
   });
-  if (!response.ok)
-    throw new ClientApiError(
-      `文件暂时无法下载（${response.status}）`,
-      String(response.status),
-    );
-  const contentType = response.headers.get("content-type") || "";
-  if (contentType.includes("json"))
-    throw new ClientApiError(
-      (await response.json()).msg || "文件暂时不可取用",
-      "DOWNLOAD_REJECTED",
-    );
-  const blobUrl = URL.createObjectURL(await response.blob());
-  const anchor = document.createElement("a");
-  anchor.href = blobUrl;
-  anchor.download = fileName;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-  return;
-  // #endif
-  // #ifndef H5
-  const filePath = await new Promise<string>((resolve, reject) =>
-    uni.downloadFile({
-      url,
-      header: { Authorization: `Bearer ${token}` },
-      success: (result) =>
-        result.statusCode === 200
-          ? resolve(result.tempFilePath)
-          : reject(new Error("文件暂时不可取用")),
-      fail: reject,
-    }),
-  );
-  await new Promise<void>((resolve, reject) =>
-    uni.openDocument({
-      filePath,
-      showMenu: true,
-      success: () => resolve(),
-      fail: reject,
-    }),
-  );
-  // #endif
+}
+export function clientFilePath(taskId: string, fileId: string) {
+  return `/knowledge/client/tasks/${encodeURIComponent(taskId)}/files/${encodeURIComponent(fileId)}`;
+}
+export function openClientFile(
+  taskId: string,
+  fileId: string,
+  file: RemoteFile,
+) {
+  return openRemoteFile(clientFilePath(taskId, fileId), file);
 }

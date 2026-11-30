@@ -1,6 +1,10 @@
 {
   "pages": [
     { "path": "pages/login/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/task-center/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/task-center/compose", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/task-center/conversation", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/task-center/task", "style": { "navigationStyle": "custom" } },
 
     {
       "path": "pages/index/index",
@@ -19,6 +23,10 @@
       "style": {
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/history/index",
+      "style": { "navigationStyle": "custom" }
     },
     {
       "path": "pages/mine/index",
@@ -43,6 +51,10 @@
       "style": {
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/product-detail/index",
+      "style": { "navigationStyle": "custom" }
     },
     {
       "path": "pages/result/index",
@@ -86,11 +98,16 @@
         "navigationStyle": "custom"
       }
     },
-// #ifdef H5
-{"path": "pages/foundation/index", "style": {"navigationStyle": "custom"}},
-{"path": "pages/about/index", "style": {"navigationBarTitleText": "基础预览说明"}}
-// #endif
-
+    // #ifdef H5
+    {
+      "path": "pages/foundation/index",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/about/index",
+      "style": { "navigationBarTitleText": "基础预览说明" }
+    }
+    // #endif
   ],
   "easycom": {
     "autoscan": true,
@@ -116,6 +133,12 @@
         "text": "工作台",
         "iconPath": "static/tabs/index.png",
         "selectedIconPath": "static/tabs/index-active.png"
+      },
+      {
+        "pagePath": "pages/library/index",
+        "text": "成品库",
+        "iconPath": "static/tabs/library.png",
+        "selectedIconPath": "static/tabs/library-active.png"
       },
       {
         "pagePath": "pages/records/index",

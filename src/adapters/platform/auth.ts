@@ -5,9 +5,9 @@ const publicPages = new Set([
   "pages/about/index",
 ]);
 let redirecting = false;
-export function ensureSession(): boolean {
+export function ensureSession(route?: string): boolean {
   const pages = getCurrentPages();
-  const current = pages[pages.length - 1]?.route || "";
+  const current = route || pages[pages.length - 1]?.route || "";
   if (!current || publicPages.has(current)) return true;
   const client = useClientTasksStore();
   client.restoreSession();

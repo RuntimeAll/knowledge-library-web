@@ -60,7 +60,7 @@ const rangeOpen = ref(false);
           <text class="template-version">{{
             draft.spec.templateVersion
           }}</text></text
-        ><text class="field-hint">排版经验 · 查看学生版与答案版</text></view
+        ><text class="field-hint">资料模板 · 查看学生版与答案版</text></view
       ><up-icon name="arrow-right" size="13" color="#b1abc7"
     /></view>
     <view v-if="draft.spec.mode !== 'intake'" class="form-row"

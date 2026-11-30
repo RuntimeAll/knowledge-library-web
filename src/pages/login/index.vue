@@ -5,6 +5,8 @@ import KbButton from "../../components/ui/KbButton.vue";
 import { useClientTasksStore } from "../../stores/client-tasks";
 import { requestEnvelope, unwrap } from "../../adapters/client/http";
 import { go } from "../../adapters/platform/navigation";
+import { taskCenterEnabled } from "../../core/task-center";
+import { taskCenterLoginDestination } from "../../adapters/platform/task-center-navigation";
 const client = useClientTasksStore();
 const username = ref(""),
   password = ref(""),
@@ -40,7 +42,11 @@ onShow(async () => {
   if (client.authenticated) {
     try {
       await client.verifySession();
-      go("/pages/index/index");
+      go(
+        taskCenterEnabled()
+          ? taskCenterLoginDestination(client.identity?.username || "")
+          : "/pages/index/index",
+      );
       return;
     } catch {
       client.logout();
@@ -68,7 +74,11 @@ async function login() {
       uuid.value,
     );
     password.value = "";
-    go("/pages/index/index");
+    go(
+      taskCenterEnabled()
+        ? taskCenterLoginDestination(client.identity?.username || "")
+        : "/pages/index/index",
+    );
   } catch (e) {
     error.value = e instanceof Error ? e.message : "登录未完成";
     code.value = "";

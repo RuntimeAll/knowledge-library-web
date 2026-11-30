@@ -32,7 +32,9 @@ export interface Envelope<T> {
 export function unwrap<T>(body: Envelope<T>): T {
   if (body.code !== 200) {
     throw new ClientApiError(
-      body.msg || "请求未完成",
+      body.code >= 500
+        ? "服务暂时无法处理，请稍后重试或查回本次请求"
+        : body.msg || "请求未完成",
       String(body.code),
       body.code >= 500,
     );
@@ -41,7 +43,7 @@ export function unwrap<T>(body: Envelope<T>): T {
 }
 export async function requestEnvelope<T>(
   path: string,
-  method: "GET" | "POST" = "GET",
+  method: "GET" | "POST" | "PUT" = "GET",
   data?: unknown,
   authenticated = true,
 ): Promise<Envelope<T>> {
@@ -66,7 +68,9 @@ export async function requestEnvelope<T>(
           const body = response.data as { msg?: string };
           reject(
             new ClientApiError(
-              body?.msg || `请求失败（${response.statusCode}）`,
+              response.statusCode >= 500
+                ? "服务暂时无法连接，请稍后重试或查回本次请求"
+                : body?.msg || `请求失败（${response.statusCode}）`,
               String(response.statusCode),
               response.statusCode >= 500,
             ),
@@ -78,7 +82,7 @@ export async function requestEnvelope<T>(
           new ClientApiError(
             "连接未完成，请查回本次提交后再操作",
             "NETWORK_UNKNOWN",
-            method === "POST",
+            method !== "GET",
           ),
         ),
     });
@@ -86,7 +90,7 @@ export async function requestEnvelope<T>(
 }
 export async function requestData<T>(
   path: string,
-  method: "GET" | "POST" = "GET",
+  method: "GET" | "POST" | "PUT" = "GET",
   data?: unknown,
 ): Promise<T> {
   return unwrap(await requestEnvelope<T>(path, method, data));

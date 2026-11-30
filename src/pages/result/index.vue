@@ -1,34 +1,72 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { onLoad, onShow } from "@dcloudio/uni-app";
+import { onLoad, onShow, onHide, onUnload } from "@dcloudio/uni-app";
 import KbPage from "../../components/ui/KbPage.vue";
 import KbButton from "../../components/ui/KbButton.vue";
 import { useClientTasksStore } from "../../stores/client-tasks";
-import { downloadClientFile } from "../../adapters/client/tasks";
-import type { ClientResultFile } from "../../core/client-task";
+import {
+  downloadClientFile,
+  openClientFile,
+} from "../../adapters/client/tasks";
+import {
+  selectedClientResult,
+  type ClientResultFile,
+} from "../../core/client-task";
+import {
+  closeRemotePreview,
+  type RemotePreview,
+} from "../../adapters/platform/remote-files";
+import {
+  clearClientSession,
+  readClientSession,
+} from "../../adapters/client/session";
+import { ClientApiError } from "../../adapters/client/http";
+import { ensureSession } from "../../adapters/platform/auth";
+// #ifdef H5
+import ProductPreview from "../../adapters/platform/ProductPreview.h5.vue";
+// #endif
 const client = useClientTasksStore(),
   taskId = ref(""),
   resultId = ref(""),
   error = ref(""),
-  busyFile = ref("");
+  busyFile = ref(""),
+  busyAction = ref(""),
+  preview = ref<RemotePreview | null>(null);
+let fileRequest = 0;
 const task = computed(() => client.details[taskId.value]);
-const result = computed(
-  () =>
-    task.value?.results.find((item) => item.id === resultId.value) ||
-    task.value?.results[0],
+const result = computed(() =>
+  selectedClientResult(task.value?.results || [], resultId.value),
 );
 onLoad((query) => {
   taskId.value = String(query?.order || "");
   resultId.value = String(query?.result || "");
 });
 onShow(async () => {
+  client.restoreSession();
+  if (!ensureSession("pages/result/index")) return;
   if (!taskId.value) return;
+  const request = fileRequest,
+    token = readClientSession()?.token;
+  error.value = "";
   try {
     await client.loadDetail(taskId.value);
   } catch (e) {
-    error.value = e instanceof Error ? e.message : "结果暂时无法读取";
+    if (request === fileRequest && token === readClientSession()?.token)
+      error.value = e instanceof Error ? e.message : "结果暂时无法读取";
+    ensureSession("pages/result/index");
   }
 });
+function closePreview() {
+  closeRemotePreview(preview.value);
+  preview.value = null;
+}
+function stop() {
+  fileRequest++;
+  busyFile.value = "";
+  closePreview();
+}
+onHide(stop);
+onUnload(stop);
 function role(file: ClientResultFile) {
   return file.role === "STUDENT"
     ? "学生版"
@@ -36,16 +74,48 @@ function role(file: ClientResultFile) {
       ? "教师版"
       : "成品文件";
 }
-async function download(file: ClientResultFile) {
-  if (busyFile.value) return;
+async function fileAction(
+  file: ClientResultFile,
+  action: "download" | "preview",
+) {
+  if (busyFile.value || !file.available) return;
+  const request = ++fileRequest,
+    token = readClientSession()?.token;
   error.value = "";
   busyFile.value = file.id;
+  busyAction.value = action;
   try {
-    await downloadClientFile(taskId.value, file.id, file.fileName);
+    if (action === "download")
+      await downloadClientFile(
+        taskId.value,
+        file.id,
+        file.fileName,
+        file.contentType,
+      );
+    else {
+      const next = await openClientFile(taskId.value, file.id, file);
+      if (request !== fileRequest || token !== readClientSession()?.token)
+        closeRemotePreview(next);
+      else {
+        closePreview();
+        preview.value = next;
+      }
+    }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : "文件暂时无法下载";
+    if (
+      e instanceof ClientApiError &&
+      e.code === "401" &&
+      token === readClientSession()?.token
+    )
+      clearClientSession();
+    if (!readClientSession()?.token) {
+      client.restoreSession();
+      closePreview();
+      ensureSession("pages/result/index");
+    } else if (request === fileRequest && token === readClientSession()?.token)
+      error.value = e instanceof Error ? e.message : "文件暂时无法取用";
   } finally {
-    busyFile.value = "";
+    if (request === fileRequest) busyFile.value = "";
   }
 }
 </script>
@@ -80,10 +150,15 @@ async function download(file: ClientResultFile) {
           >与学生版配套，答案按制作要求标红。</text
         ><view class="file-action"
           ><KbButton
+            :label="`预览整册${role(file)}`"
+            secondary
+            :loading="busyFile === file.id && busyAction === 'preview'"
+            :disabled="!file.available || !!busyFile"
+            @click="fileAction(file, 'preview')" /><KbButton
             :label="`下载整册${role(file)}`"
-            :loading="busyFile === file.id"
-            :disabled="!file.available || (!!busyFile && busyFile !== file.id)"
-            @click="download(file)" /></view></view
+            :loading="busyFile === file.id && busyAction === 'download'"
+            :disabled="!file.available || !!busyFile"
+            @click="fileAction(file, 'download')" /></view></view
       ><view v-if="!result.files.length" class="client-card"
         ><text class="client-title">处理回执</text
         ><text class="client-hint">{{
@@ -100,11 +175,17 @@ async function download(file: ClientResultFile) {
           >已保存来源：{{ result.summary.sourceCount }}</text
         ></view
       ></view
-    ><view v-else class="client-empty">尚未读取到可取用的结果。</view></KbPage
-  >
+    ><view v-else class="client-empty">尚未读取到可取用的结果。</view>
+    <!-- #ifdef H5 -->
+    <ProductPreview v-if="preview" :preview="preview" @close="closePreview" />
+    <!-- #endif -->
+  </KbPage>
 </template>
 <style scoped>
 .file-action {
   margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 </style>

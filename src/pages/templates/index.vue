@@ -39,7 +39,7 @@ function choose(id: string) {
 }
 </script>
 <template>
-  <KbPage title="排版模板" subtitle="按制作类型匹配已发布的适用版本" backable
+  <KbPage title="资料模板" subtitle="按资料处理类型匹配已发布的适用版本" backable
     ><KbChips
       :model-value="client.draft.mode"
       :options="modes"
@@ -58,7 +58,7 @@ function choose(id: string) {
       ><button class="client-action">使用这个版本</button></view
     ><view v-if="!client.templates.length && !error" class="client-empty">{{
       client.draft.mode === "INTAKE"
-        ? "题目录入不强制选择排版模板。"
+        ? "题目录入不强制选择资料模板。"
         : "当前类型尚无已分类的模板，可在任务中说明版式要求。"
     }}</view></KbPage
   >

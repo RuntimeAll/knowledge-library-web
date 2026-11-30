@@ -1,21 +1,32 @@
 <script setup lang="ts">
-import { back, headerInset } from "../../adapters/platform/navigation";
+import { back, go, headerInset } from "../../adapters/platform/navigation";
 withDefaults(
   defineProps<{
     title: string;
     subtitle?: string;
     backable?: boolean;
     eyebrow?: string;
+    compact?: boolean;
+    backTo?: string;
   }>(),
-  { subtitle: "", backable: false, eyebrow: "" },
+  { subtitle: "", backable: false, eyebrow: "", compact: false },
 );
 const top = headerInset();
 </script>
 <template>
-  <view class="kb-page" :style="{ paddingTop: `${top}px` }">
+  <view
+    class="kb-page"
+    :class="{ 'kb-compact': compact }"
+    :style="{ paddingTop: `${top}px` }"
+  >
     <view class="kb-header">
       <view class="kb-header-main">
-        <button v-if="backable" class="kb-back" aria-label="返回" @click="back">
+        <button
+          v-if="backable"
+          class="kb-back"
+          aria-label="返回"
+          @click="backTo ? go(backTo) : back()"
+        >
           <up-icon name="arrow-left" size="21" color="#252841" />
         </button>
         <view class="kb-heading"
@@ -85,5 +96,20 @@ const top = headerInset();
 }
 .kb-content {
   padding: 0 20px;
+}
+.kb-compact .kb-header {
+  padding: 16px 22px 14px;
+}
+.kb-compact .kb-title {
+  font-size: 25px;
+  line-height: 1.35;
+}
+.kb-compact .kb-eyebrow {
+  margin-bottom: 3px;
+  font-size: 11px;
+}
+.kb-compact .kb-subtitle {
+  margin-top: 3px;
+  font-size: 12px;
 }
 </style>

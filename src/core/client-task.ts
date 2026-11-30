@@ -86,6 +86,9 @@ export interface ClientResult {
   summary: { message?: string; questionCount?: number; sourceCount?: number };
   files: ClientResultFile[];
 }
+export function selectedClientResult(results: ClientResult[], id: string) {
+  return id ? results.find((item) => item.id === id) : results[0];
+}
 export interface ClientTaskDetail extends ClientTaskSummary {
   configSnapshot: ClientConfig;
   stageMessage: string;
@@ -106,6 +109,7 @@ export interface ClientTaskReceipt {
   reused: boolean;
 }
 export interface ClientTemplateOption {
+  schemaVersion?: string;
   id: string;
   experienceId: string;
   versionNo: number;

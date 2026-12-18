@@ -10,7 +10,7 @@ import Legacy from "./views/Legacy.vue";
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: "/", name: "workspace", component: Workspace, alias: ["/pages/index/index", "/pages/task-center/index", "/pages/task-center/compose", "/pages/task-center/conversation", "/pages/configure/index", "/pages/login/index"] },
+    { path: "/", name: "workspace", component: Workspace, alias: ["/pages/index/index", "/pages/task-center/index", "/pages/task-center/compose", "/pages/task-center/conversation", "/pages/configure/index"] },
     { path: "/draft/:id", name: "draft", component: Workspace },
     { path: "/task/:id", name: "task", component: TaskDetail },
     { path: "/library", name: "library", component: Library, alias: "/pages/library/index" },
